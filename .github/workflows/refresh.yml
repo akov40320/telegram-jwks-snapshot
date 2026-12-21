@@ -1,5 +1,7 @@
 name: Refresh
 on:
+  push:
+    branches: [refresh-request]
   workflow_dispatch:
   schedule:
     - cron: '17,47 * * * *'
@@ -8,7 +10,7 @@ permissions:
 concurrency: refresh
 jobs:
   fetch:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'push' && github.ref == 'refs/heads/refresh-request' && !github.event.deleted)
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -49,4 +51,4 @@ jobs:
           set -euo pipefail
           url="repos/$GITHUB_REPOSITORY/contents/snapshot.txt"
           sha=$(gh api "$url" --jq .sha)
-          gh api --method PUT "$url" -f sha="$sha" -f message="Refresh public JWKS" -f content="$(base64 -w0 snapshot.txt)" --silent
+          gh api --method PUT "$url" -f branch=main -f sha="$sha" -f message="Refresh public JWKS" -f content="$(base64 -w0 snapshot.txt)" --silent
